@@ -42,10 +42,10 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Southeast University Email</label>
-                <input type="email" class="form-control form-control-lg" th:field="*{username}" th:classappend="${#fields.hasErrors('username') or (userTaken != null and userTaken)} ? ' is-invalid' : ''" placeholder="student@seu.edu.bd" required>
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-control form-control-lg" th:field="*{username}" th:classappend="${#fields.hasErrors('username') or (userTaken != null and userTaken)} ? ' is-invalid' : ''" placeholder="you@example.com" required>
                 <div class="invalid-feedback d-block field-error-message" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
-                <div class="invalid-feedback d-block field-error-message" th:if="${userTaken != null and userTaken}">This SEU email is already registered.</div>
+                <div class="invalid-feedback d-block field-error-message" th:if="${userTaken != null and userTaken}">This email is already registered.</div>
             </div>
 
             <div class="mb-3">

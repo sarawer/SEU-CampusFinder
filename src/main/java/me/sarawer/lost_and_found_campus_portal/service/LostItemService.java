@@ -3,6 +3,9 @@ package me.sarawer.lost_and_found_campus_portal.service;
 import lombok.RequiredArgsConstructor;
 import me.sarawer.lost_and_found_campus_portal.entity.LostItem;
 import me.sarawer.lost_and_found_campus_portal.repository.LostItemRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,6 +16,10 @@ import java.util.Optional;
 public class LostItemService {
     private final LostItemRepository lostItemRepository;
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedLostItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedLostSearch", allEntries = true)
+    })
     public LostItem createLostItem(LostItem lostItemReq) {
         LostItem lostItemResp = lostItemRepository.save(lostItemReq);
         return lostItemResp;
@@ -26,10 +33,12 @@ public class LostItemService {
         return lostItemRepository.findAll();
     }
 
+    @Cacheable(cacheNames = "approvedLostItems")
     public List<LostItem> getApprovedLostItems() {
         return lostItemRepository.findByStatus("approved");
     }
 
+    @Cacheable(cacheNames = "approvedLostSearch", key = "#p0 == null ? '' : #p0.trim().toLowerCase()")
     public List<LostItem> searchApprovedLostItems(String query) {
         List<LostItem> items = getApprovedLostItems();
         if (query == null || query.trim().isEmpty()) {
@@ -70,6 +79,10 @@ public class LostItemService {
         return lostItemRepository.findByStatus("pending");
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedLostItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedLostSearch", allEntries = true)
+    })
     public LostItem updateLostItem(Long id, LostItem lostItemReq) {
         Optional<LostItem> existingLostItem = lostItemRepository.findById(id);
 
@@ -88,6 +101,10 @@ public class LostItemService {
         return lostItemRepository.save(updatedLostItem);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedLostItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedLostSearch", allEntries = true)
+    })
     public boolean deleteLostItem(Long id) {
         if (!lostItemRepository.existsById(id)) {
             return false;
@@ -104,6 +121,10 @@ public class LostItemService {
         return lostItemRepository.findByCreatedBy(username);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedLostItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedLostSearch", allEntries = true)
+    })
     public LostItem updateStatus(Long id, String status) {
         LostItem item = lostItemRepository.findById(id).orElse(null);
         if (item == null) return null;

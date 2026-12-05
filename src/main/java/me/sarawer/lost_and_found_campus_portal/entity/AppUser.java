@@ -3,7 +3,6 @@ package me.sarawer.lost_and_found_campus_portal.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -20,12 +19,8 @@ public class AppUser {
     private String name;
 
     @Column(unique = true, nullable = false)
-    @NotBlank(message = "SEU email cannot be blank")
+    @NotBlank(message = "Email cannot be blank")
     @Email(message = "Please enter a valid email address")
-    @Pattern(
-            regexp = "^[A-Za-z0-9._%+-]+@seu\\.edu\\.bd$",
-            message = "Only Southeast University email (@seu.edu.bd) is allowed"
-    )
     private String username;
 
     @Column(nullable = false)

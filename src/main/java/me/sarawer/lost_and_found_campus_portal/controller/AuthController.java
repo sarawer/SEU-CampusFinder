@@ -1,18 +1,22 @@
 package me.sarawer.lost_and_found_campus_portal.controller;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import me.sarawer.lost_and_found_campus_portal.dto.RegistrationForm;
 import me.sarawer.lost_and_found_campus_portal.entity.AppUser;
 import me.sarawer.lost_and_found_campus_portal.service.AppUserService;
+import me.sarawer.lost_and_found_campus_portal.service.EmailRateLimiter;
 import me.sarawer.lost_and_found_campus_portal.service.EmailService;
 import me.sarawer.lost_and_found_campus_portal.service.PasswordResetService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Random;
+import java.security.SecureRandom;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -20,9 +24,16 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class AuthController {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int OTP_MAX_ATTEMPTS = 5;
+
     private final AppUserService appUserService;
     private final EmailService emailService;
     private final PasswordResetService passwordResetService;
+    private final EmailRateLimiter emailRateLimiter;
+
+    @Value("${app.public-base-url:http://localhost:9090}")
+    private String publicBaseUrl;
 
 
     // =========================
@@ -30,11 +41,16 @@ public class AuthController {
     // =========================
 
     @GetMapping("/register")
-    public String showRegisterForm(Model model) {
+    public String showRegisterForm(
+            Model model,
+            @RequestParam(value = "otpAttemptsExceeded", required = false) boolean otpAttemptsExceeded) {
 
-        model.addAttribute("appUser", new AppUser());
+        model.addAttribute("appUser", new RegistrationForm());
         model.addAttribute("passwordMismatch", false);
         model.addAttribute("userTaken", false);
+        if (otpAttemptsExceeded) {
+            model.addAttribute("emailError", "Too many incorrect codes. Please register again.");
+        }
 
         return "register";
     }
@@ -46,33 +62,20 @@ public class AuthController {
 
     @PostMapping("/register")
     public String registerUser(
-            @Valid @ModelAttribute("appUser") AppUser appUser,
+            @Valid @ModelAttribute("appUser") RegistrationForm registrationForm,
             BindingResult bindingResult,
             Model model,
-            HttpSession session) {
+            HttpSession session,
+            HttpServletRequest request) {
 
         model.addAttribute("passwordMismatch", false);
         model.addAttribute("userTaken", false);
 
 
-        // Confirm password validation
-        if (appUser.getConfirmPassword() == null
-                || appUser.getConfirmPassword().isBlank()) {
-
-            bindingResult.rejectValue(
-                    "confirmPassword",
-                    "NotBlank",
-                    "Confirm password cannot be blank"
-            );
-        }
-
-
         // Password mismatch
-        boolean passwordMismatch =
-                appUser.getPassword() != null
-                        && appUser.getConfirmPassword() != null
-                        && !appUser.getPassword()
-                        .equals(appUser.getConfirmPassword());
+        boolean passwordMismatch = registrationForm.getPassword() != null
+                && registrationForm.getConfirmPassword() != null
+                && !registrationForm.getPassword().equals(registrationForm.getConfirmPassword());
 
         model.addAttribute("passwordMismatch", passwordMismatch);
 
@@ -82,10 +85,11 @@ public class AuthController {
             return "register";
         }
 
+        registrationForm.setUsername(registrationForm.getUsername().trim());
 
         // Check email already exists
         String result =
-                appUserService.checkUsername(appUser.getUsername());
+                appUserService.checkUsername(registrationForm.getUsername());
 
         boolean userTaken = result.equals("username-taken");
 
@@ -95,11 +99,21 @@ public class AuthController {
             return "register";
         }
 
+        if (!emailRateLimiter.allowSend(registrationForm.getUsername(), request.getRemoteAddr())) {
+            model.addAttribute("emailError", "Too many email requests. Please wait before trying again.");
+            return "register";
+        }
+
+        AppUser appUser = new AppUser();
+        appUser.setName(registrationForm.getName().trim());
+        appUser.setUsername(registrationForm.getUsername().trim());
+        appUser.setPassword(registrationForm.getPassword());
+
 
         // Generate 6 digit OTP
         String otp = String.format(
                 "%06d",
-                new Random().nextInt(1000000)
+                SECURE_RANDOM.nextInt(1000000)
         );
 
 
@@ -107,6 +121,7 @@ public class AuthController {
         session.setAttribute("pendingUser", appUser);
 
         session.setAttribute("otp", otp);
+        session.setAttribute("otpAttempts", 0);
 
         session.setAttribute(
                 "otpExpiry",
@@ -125,6 +140,11 @@ public class AuthController {
         } catch (Exception e) {
             log.error("Failed to send OTP email to user {}. Exception type: {}, Message: {}", 
                     appUser.getUsername(), e.getClass().getName(), e.getMessage(), e);
+
+            session.removeAttribute("pendingUser");
+            session.removeAttribute("otp");
+            session.removeAttribute("otpExpiry");
+            session.removeAttribute("otpAttempts");
 
             model.addAttribute(
                     "emailError",
@@ -212,9 +232,20 @@ public class AuthController {
         // Wrong OTP
         if (!storedOtp.equals(enteredOtp)) {
 
+            Integer attempts = (Integer) session.getAttribute("otpAttempts");
+            int attemptCount = (attempts == null ? 0 : attempts) + 1;
+            if (attemptCount >= OTP_MAX_ATTEMPTS) {
+                session.removeAttribute("pendingUser");
+                session.removeAttribute("otp");
+                session.removeAttribute("otpExpiry");
+                session.removeAttribute("otpAttempts");
+                return "redirect:/register?otpAttemptsExceeded=true";
+            }
+            session.setAttribute("otpAttempts", attemptCount);
+
             model.addAttribute(
                     "error",
-                    "Invalid verification code."
+                    "Invalid verification code. " + (OTP_MAX_ATTEMPTS - attemptCount) + " attempts remaining."
             );
 
             model.addAttribute(
@@ -234,6 +265,7 @@ public class AuthController {
         session.removeAttribute("pendingUser");
         session.removeAttribute("otp");
         session.removeAttribute("otpExpiry");
+        session.removeAttribute("otpAttempts");
 
 
         return "redirect:/login?registered";
@@ -260,18 +292,21 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public String processForgotPassword(
-            jakarta.servlet.http.HttpServletRequest request,
+            HttpServletRequest request,
             @RequestParam("email") String userEmail,
             Model model) {
 
+        if (!emailRateLimiter.allowSend(userEmail, request.getRemoteAddr())) {
+            model.addAttribute("message", "If an account exists for that email, reset instructions will be sent.");
+            return "forgot-password";
+        }
+
         AppUser user = appUserService.findByUsername(userEmail);
         if (user != null) {
-            String appUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort() + request.getContextPath();
+            String appUrl = publicBaseUrl.replaceAll("/+$", "");
             passwordResetService.createPasswordResetTokenForUser(user, appUrl);
-            model.addAttribute("message", "A password reset link has been sent to your email.");
-        } else {
-            model.addAttribute("error", "This email is not registered.");
         }
+        model.addAttribute("message", "If an account exists for that email, reset instructions will be sent.");
 
         return "forgot-password";
     }

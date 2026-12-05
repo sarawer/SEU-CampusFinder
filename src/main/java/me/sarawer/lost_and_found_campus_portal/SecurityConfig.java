@@ -34,14 +34,15 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/lost/add",
                                 "/lost/edit/**",
-                                "/lost/delete/**",
                                 "/lost/save",
                                 "/found/add",
                                 "/found/edit/**",
-                                "/found/delete/**",
                                 "/found/save"
                         )
                         .hasRole("USER")
+
+                        .requestMatchers("/lost/delete/**", "/found/delete/**")
+                        .hasAnyRole("USER", "ADMIN")
 
                         .requestMatchers(
                                 "/lost/status/**",

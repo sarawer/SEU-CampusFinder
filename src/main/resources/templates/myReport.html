@@ -81,8 +81,10 @@
                             <a th:href="@{/lost/{id}(id=${item.id})}" class="btn btn-sm btn-primary w-100">View Details</a>
                             <div class="d-flex gap-2">
                                 <a th:href="@{/lost/edit/{id}(id=${item.id})}" class="btn btn-sm btn-outline-primary flex-grow-1">Update</a>
-                                <a th:href="@{/lost/delete/{id}(id=${item.id})}" class="btn btn-sm btn-outline-danger flex-grow-1"
-                                   onclick="return confirm('Are you sure you want to delete this item?');">Delete</a>
+                                <form th:action="@{/lost/delete/{id}(id=${item.id})}" method="post" class="flex-grow-1 m-0"
+                                      onsubmit="return confirm('Are you sure you want to delete this item?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Delete</button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -137,8 +139,10 @@
                             <a th:href="@{/found/{id}(id=${item.id})}" class="btn btn-sm btn-primary w-100">View Details</a>
                             <div class="d-flex gap-2">
                                 <a th:href="@{/found/edit/{id}(id=${item.id})}" class="btn btn-sm btn-outline-primary flex-grow-1">Update</a>
-                                <a th:href="@{/found/delete/{id}(id=${item.id})}" class="btn btn-sm btn-outline-danger flex-grow-1"
-                                   onclick="return confirm('Are you sure you want to delete this item?');">Delete</a>
+                                <form th:action="@{/found/delete/{id}(id=${item.id})}" method="post" class="flex-grow-1 m-0"
+                                      onsubmit="return confirm('Are you sure you want to delete this item?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Delete</button>
+                                </form>
                             </div>
                         </div>
                     </div>

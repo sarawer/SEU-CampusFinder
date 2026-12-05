@@ -4,6 +4,9 @@ import lombok.RequiredArgsConstructor;
 import me.sarawer.lost_and_found_campus_portal.entity.FoundItem;
 import me.sarawer.lost_and_found_campus_portal.entity.LostItem;
 import me.sarawer.lost_and_found_campus_portal.repository.FoundItemRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,6 +17,10 @@ import java.util.Optional;
 public class FoundItemService {
     private final FoundItemRepository foundItemRepository;
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedFoundItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedFoundSearch", allEntries = true)
+    })
     public FoundItem createFoundItem(FoundItem foundItemReq) {
         return foundItemRepository.save(foundItemReq);
     }
@@ -27,10 +34,12 @@ public class FoundItemService {
 
     }
 
+    @Cacheable(cacheNames = "approvedFoundItems")
     public List<FoundItem> getApprovedFoundItems() {
         return foundItemRepository.findByStatus("approved");
     }
 
+    @Cacheable(cacheNames = "approvedFoundSearch", key = "#p0 == null ? '' : #p0.trim().toLowerCase()")
     public List<FoundItem> searchApprovedFoundItems(String query) {
         List<FoundItem> items = getApprovedFoundItems();
         if (query == null || query.trim().isEmpty()) {
@@ -71,6 +80,10 @@ public class FoundItemService {
         return foundItemRepository.findByStatus("pending");
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedFoundItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedFoundSearch", allEntries = true)
+    })
     public FoundItem updateFoundItem(Long id, FoundItem foundItemReq) {
         Optional<FoundItem> existingFoundItem = foundItemRepository.findById(id);
 
@@ -89,6 +102,10 @@ public class FoundItemService {
         return foundItemRepository.save(updatedFoundItem);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedFoundItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedFoundSearch", allEntries = true)
+    })
     public boolean deleteFoundItem(Long id) {
         if (!foundItemRepository.existsById(id)) {
             return false;
@@ -104,6 +121,10 @@ public class FoundItemService {
         return foundItemRepository.findByCreatedBy(username);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "approvedFoundItems", allEntries = true),
+            @CacheEvict(cacheNames = "approvedFoundSearch", allEntries = true)
+    })
     public FoundItem updateStatus(Long id, String status) {
         FoundItem item = foundItemRepository.findById(id).orElse(null);
         if (item == null) return null;

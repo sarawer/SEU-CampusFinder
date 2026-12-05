@@ -6,7 +6,7 @@ import me.sarawer.lost_and_found_campus_portal.entity.AppUser;
 import me.sarawer.lost_and_found_campus_portal.entity.ItemComment;
 import me.sarawer.lost_and_found_campus_portal.entity.LostItem;
 import me.sarawer.lost_and_found_campus_portal.repository.AppUserRepository;
-import me.sarawer.lost_and_found_campus_portal.service.CloudinaryService;
+import me.sarawer.lost_and_found_campus_portal.service.ImageKitService;
 import me.sarawer.lost_and_found_campus_portal.service.ItemCommentService;
 import me.sarawer.lost_and_found_campus_portal.service.LostItemService;
 import org.springframework.security.core.Authentication;
@@ -28,7 +28,7 @@ public class LostItemController {
     private final LostItemService lostItemService;
     private final ItemCommentService itemCommentService;
     private final AppUserRepository appUserRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageKitService imageKitService;
 
     private boolean isAdmin(Authentication authentication) {
         return authentication != null && authentication.getAuthorities().stream()
@@ -125,7 +125,7 @@ public class LostItemController {
             lostItem.setStatus(existing.getStatus());
             lostItem.setCreatedAt(existing.getCreatedAt());
 
-            // No new image → keep old Cloudinary URL
+            // No new image → keep the existing image URL
             if (imageFile == null || imageFile.isEmpty()) {
                 lostItem.setImageUrl(existing.getImageUrl());
             }
@@ -145,8 +145,8 @@ public class LostItemController {
                 return "lost-form";
             }
 
-            // Upload to Cloudinary
-            String imageUrl = cloudinaryService.uploadImage(imageFile);
+            // Upload to ImageKit
+            String imageUrl = imageKitService.uploadImage(imageFile);
 
             // Save only URL in MySQL
             lostItem.setImageUrl(imageUrl);
@@ -176,7 +176,7 @@ public class LostItemController {
         return "redirect:/lost";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteLostItem(@PathVariable Long id, Authentication authentication) {
         LostItem item = lostItemService.getLostItem(id);
 

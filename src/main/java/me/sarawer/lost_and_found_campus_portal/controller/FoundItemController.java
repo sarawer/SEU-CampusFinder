@@ -6,7 +6,7 @@ import me.sarawer.lost_and_found_campus_portal.entity.AppUser;
 import me.sarawer.lost_and_found_campus_portal.entity.FoundItem;
 import me.sarawer.lost_and_found_campus_portal.entity.ItemComment;
 import me.sarawer.lost_and_found_campus_portal.repository.AppUserRepository;
-import me.sarawer.lost_and_found_campus_portal.service.CloudinaryService;
+import me.sarawer.lost_and_found_campus_portal.service.ImageKitService;
 import me.sarawer.lost_and_found_campus_portal.service.FoundItemService;
 import me.sarawer.lost_and_found_campus_portal.service.ItemCommentService;
 import org.springframework.security.core.Authentication;
@@ -27,7 +27,7 @@ public class FoundItemController {
     private final FoundItemService foundItemService;
     private final ItemCommentService itemCommentService;
     private final AppUserRepository appUserRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageKitService imageKitService;
 
 
     private boolean isAdmin(Authentication authentication) {
@@ -125,7 +125,7 @@ public class FoundItemController {
             foundItem.setStatus(existing.getStatus());
             foundItem.setCreatedAt(existing.getCreatedAt());
 
-            // No new image → keep old Cloudinary URL
+            // No new image → keep the existing image URL
             if (imageFile == null || imageFile.isEmpty()) {
                 foundItem.setImageUrl(existing.getImageUrl());
             }
@@ -145,8 +145,8 @@ public class FoundItemController {
                 return "found-form";
             }
 
-            // Upload to Cloudinary
-            String imageUrl = cloudinaryService.uploadImage(imageFile);
+            // Upload to ImageKit
+            String imageUrl = imageKitService.uploadImage(imageFile);
 
             // Save only URL in MySQL
             foundItem.setImageUrl(imageUrl);
@@ -176,7 +176,7 @@ public class FoundItemController {
         return "redirect:/found";
     }
 
-    @GetMapping("/delete/{id}")
+    @PostMapping("/delete/{id}")
     public String deleteFoundItem(@PathVariable Long id, Authentication authentication) {
         FoundItem item = foundItemService.getFoundItem(id);
 
