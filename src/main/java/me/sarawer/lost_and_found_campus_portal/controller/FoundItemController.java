@@ -160,7 +160,7 @@ public class FoundItemController {
         if (foundItem.getId() == null) {
 
             foundItem.setCreatedBy(authentication.getName());
-            foundItem.setStatus("pending");
+            foundItem.setStatus("approved");
 
             foundItemService.createFoundItem(foundItem);
 

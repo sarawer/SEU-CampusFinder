@@ -160,7 +160,7 @@ public class LostItemController {
         if (lostItem.getId() == null) {
 
             lostItem.setCreatedBy(authentication.getName());
-            lostItem.setStatus("pending");
+            lostItem.setStatus("approved");
 
             lostItemService.createLostItem(lostItem);
 
