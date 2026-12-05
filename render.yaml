@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: seu-campusfinder
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    domains:
+      - seu-campusfinder.sarawer.me
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: APP_PUBLIC_BASE_URL
+        value: https://seu-campusfinder.sarawer.me
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: IMAGEKIT_PRIVATE_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
